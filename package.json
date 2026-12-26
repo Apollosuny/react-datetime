@@ -30,7 +30,7 @@
   ],
   "license": "MIT",
   "author": "apollosuny",
-  "homepage": "https://github.com/apollosuny/react-datetime#readme",
+  "homepage": "https://react-datetime.vercel.app/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/apollosuny/react-datetime.git"
