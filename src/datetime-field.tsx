@@ -213,7 +213,7 @@ export function BaseField({
       if (!end || end < start) return `${describeRange(start, "", lang)} · ${TEXT[lang].pickTo}`;
       return `${describeRange(start, end, lang)} · ${describeSpan(start, end, "date", lang, isDateDisabled)}`;
     }
-    if (!shown) return shownDate ? `${describeDateTime(shownDate, "date", lang)} · ${TEXT[lang].pickTime}` : touch ? TOUCH_HINT[lang][kind] : example(HINT[lang][kind]);
+    if (!shown) return shownDate ? `${describeDateTime(shownDate, "date", lang)} · ${TEXT[lang].pickTime}` : mode === "calendar" ? TOUCH_HINT[lang][kind] : example(HINT[lang][kind]);
     const span = from ? describeSpan(from, shown, kind, lang, isDateDisabled) : "";
     return describeDateTime(shown, kind, lang, hour12) + (span && ` (${span})`);
   };

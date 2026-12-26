@@ -203,7 +203,7 @@ Choose another one if you need month-first dates, other languages, timezones, Re
 - **No seconds, and no timezones.** Pasted text with an offset is refused. Pass `now` when "today" is not the browser's day.
 - **No single field for a time range.** Use two fields with `from`.
 - **The limits guide people, they don't secure anything.** Validate again on the server.
-- **Not yet tried** with screen readers, on Firefox or on physical phones. Reports are welcome.
+- **Not yet tried** with screen readers or on physical phones. It is checked in Chromium, Firefox and WebKit, and in the iPhone and Android simulators. Reports are welcome.
 
 ---
 

@@ -51,10 +51,12 @@ export function DateTimePanel({ anchor, onType, typing, range, preview, onHover,
   /** Going from the start to the end is one visit, not a second opening. */
   const [continued] = useState(() => !!range?.keepMonth.current);
 
+  const byTouch = !!onType;
+
   useLayoutEffect(() => {
     const node = panel.current;
     if (!node) return;
-    node.showPopover();
+    if (!node.matches(":popover-open")) node.showPopover();
     const place = () => {
       const field = anchor.current?.getBoundingClientRect();
       if (!field) return;
@@ -66,17 +68,35 @@ export function DateTimePanel({ anchor, onType, typing, range, preview, onHover,
       node.style.top = `${below <= lowest ? below : above >= 8 ? above : Math.max(8, lowest)}px`;
       node.style.left = `${Math.max(8, Math.min(field.left, window.innerWidth - width - 8))}px`;
     };
+    /** On a phone, moves the page so the field stays in view right above the panel. */
+    const makeRoom = () => {
+      const field = anchor.current?.getBoundingClientRect();
+      if (!field || field.top - node.offsetHeight - GAP >= 8) return;
+      const hidden = field.bottom + GAP + node.offsetHeight + 8 - window.innerHeight;
+      if (hidden > 0) window.scrollBy(0, Math.min(hidden, field.top - 8));
+    };
     place();
+    if (byTouch) makeRoom();
+    // Safari scrolls to a focused field by itself, a moment after focus. Later scrolls are the person's own.
+    const opened = Date.now();
+    let settled: ReturnType<typeof setTimeout> | undefined;
+    const onScroll = () => {
+      place();
+      if (!byTouch || Date.now() - opened > 1000) return;
+      clearTimeout(settled);
+      settled = setTimeout(makeRoom, 100);
+    };
     const observer = new ResizeObserver(() => requestAnimationFrame(place));
     observer.observe(node);
-    window.addEventListener("scroll", place, true);
+    window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", place);
     return () => {
+      clearTimeout(settled);
       observer.disconnect();
-      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", place);
     };
-  }, [anchor]);
+  }, [anchor, byTouch]);
 
   const outside = (day: string) => (!!min && day < min.slice(0, 10)) || (!!max && day > max.slice(0, 10));
   const fromDate = kind === "time" ? "" : from.slice(0, 10);
