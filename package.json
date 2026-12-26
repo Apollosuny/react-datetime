@@ -1,23 +1,83 @@
 {
   "name": "@apollosuny/react-datetime",
-  "version": "0.0.0",
-  "private": true,
-  "description": "A date, time and datetime field you can type into. Strings in, strings out.",
+  "version": "0.1.0",
+  "description": "Date, time, datetime and date range fields for React 19 that you can type into. Plain local strings in and out, shadcn look, zero dependencies.",
+  "keywords": [
+    "react",
+    "react-component",
+    "datetime",
+    "datepicker",
+    "date-picker",
+    "timepicker",
+    "time-picker",
+    "datetime-picker",
+    "date-range",
+    "daterange",
+    "date-range-picker",
+    "calendar",
+    "date-input",
+    "shadcn",
+    "shadcn-ui",
+    "dd/mm/yyyy",
+    "vietnamese",
+    "accessible",
+    "keyboard",
+    "nextjs",
+    "app-router",
+    "react-19",
+    "typescript",
+    "zero-dependency"
+  ],
+  "license": "MIT",
+  "author": "apollosuny",
+  "homepage": "https://github.com/apollosuny/react-datetime#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/apollosuny/react-datetime.git"
+  },
+  "bugs": {
+    "url": "https://github.com/apollosuny/react-datetime/issues"
+  },
   "type": "module",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
     "./style.css": "./dist/style.css"
   },
-  "files": ["dist"],
-  "sideEffects": ["*.css"],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
     "dev": "vite demo",
     "build": "tsup && cp src/style.css dist/style.css",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run src/parse.test.ts"
+    "test": "vitest run src/parse.test.ts",
+    "dev:site": "vite --config site/vite.config.ts",
+    "build:site": "node site/build.mjs",
+    "prepublishOnly": "pnpm build"
   },
-  "peerDependencies": { "react": "^19.0.0" },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "react": "^19.3.1",
