@@ -120,8 +120,8 @@ export function App() {
             <div>
               <dt>Works in dialogs and on phones</dt>
               <dd>
-                The panel opens above a dialog without a portal. By touch it opens without the
-                on-screen keyboard.
+                The panel opens above a dialog without a portal. By touch the calendar comes
+                first, and typing is one tap away.
               </dd>
             </div>
           </dl>

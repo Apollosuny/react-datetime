@@ -21,7 +21,7 @@ Date, time, datetime and date range fields for React 19 that you can type into. 
 - **Plain local strings** — `2026-03-15T09:30`. No `Date` objects, no timezones
 - **Ranges** — a date range in one field, and end times that show how long it takes
 - **Keyboard first** — focus stays in the input; the calendar and the time list are pointer help
-- **Works in dialogs and on phones** — the native popover sits above a dialog without a portal, and by touch it opens without the on-screen keyboard
+- **Works in dialogs and on phones** — the native popover sits above a dialog without a portal, and by touch the calendar opens first, and **Type** brings up the keyboard
 - **shadcn look** — one stylesheet that reads your theme's tokens. Tailwind is not required
 - **Zero dependencies** — only a `react` peer
 - **RSC-ready** — ships a `"use client"` directive
@@ -85,7 +85,7 @@ const [range, setRange] = useState<DateRange>({ from: "", to: "" });
 
 The first click is the start, the second the end; a click before the start begins again. The panel shows the length, and so does the field once the panel closes, if there is room.
 
-`onChange` fires for each end, so `to` is empty until the end is chosen. Wait for both before loading data.
+`onChange` fires once per edit, with both ends set, or both empty when cleared. Picking a new start drops the old end, Esc brings the saved range back, and leaving with one end missing says so and blocks a native submit.
 
 ### Time range
 
@@ -135,7 +135,7 @@ Both clocks can always be typed. A time without am or pm is read on the 24-hour 
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `value` | `{ from: string; to: string }` | **required** | `YYYY-MM-DD` on both sides, or empty. Both ends are included |
-| `onChange` | `(value: DateRange) => void` | **required** | Called for each end as it is chosen |
+| `onChange` | `(value: DateRange) => void` | **required** | Called once per edit, with both ends or with both empty |
 | `min`, `max` | `string` | — | `YYYY-MM-DD` |
 | `maxDays` | `number` | — | Longest range, counting both ends and every day between |
 | `isDateDisabled` | `(date: string) => boolean` | — | Days that can't be an end. A range may still cross them |

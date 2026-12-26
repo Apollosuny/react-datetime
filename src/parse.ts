@@ -149,3 +149,10 @@ export function parseDateTime(input: string, kind: DateTimeKind, { now, current 
   const clock = time?.value ?? (current ? timeOf(current) : null);
   return clock ? { ok: true, value: `${date.value}T${clock}` } : fail("need-time");
 }
+
+/** The value if a refused date only has its month first, as in `12/31/2025`. For a hint, never to save. */
+export function dayFirst(input: string, kind: DateTimeKind, options: { now: string; current?: string }): string | null {
+  const swapped = input.trim().replace(/^(\d{1,2})([/. -])(\d{1,2})(?!\d)/, "$3$2$1");
+  const read = parseDateTime(swapped, kind, options);
+  return kind !== "time" && read.ok ? read.value : null;
+}

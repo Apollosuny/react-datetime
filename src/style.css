@@ -73,10 +73,11 @@
 [data-datetime-panel] button[aria-pressed="true"] { background: var(--dt-primary); color: var(--dt-primary-fg); }
 [data-datetime-panel] button:disabled { background: transparent; color: var(--dt-muted-fg); opacity: 0.5; pointer-events: none; }
 
-[data-datetime-status] { padding: 10px 16px; border-bottom: 1px solid var(--dt-border); font-weight: 500; }
+[data-datetime-status] { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--dt-border); font-weight: 500; }
 [data-datetime-status] [data-state="hint"] { color: var(--dt-muted-fg); font-weight: 400; }
 [data-datetime-status] [data-state="problem"] { color: var(--dt-destructive); font-weight: 400; }
 
+[data-datetime-panel] button[data-datetime-type] { display: flex; flex: none; align-items: center; gap: 6px; height: 36px; margin: -8px -8px -8px 0; padding: 0 10px; font-weight: 500; }
 [data-datetime-body] { display: flex; }
 [data-datetime-month] { padding: 12px; }
 [data-datetime-nav] { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-weight: 500; }

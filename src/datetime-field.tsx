@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type InputHTMLAttr
 import type { DateRange, DateRangePreset } from "./date-range-field";
 import { DateTimePanel } from "./datetime-panel";
 import { CalendarIcon, ClockIcon } from "./icons";
-import { parseDateTime, type DateTimeProblem } from "./parse";
+import { dayFirst, parseDateTime, type DateTimeProblem } from "./parse";
 import { addDays, addMonths, dateOf, describeDateTime, describeRange, describeSpan, formatDateTime, formatTime, isDateTime, localNow, minuteOfDay, timeAtMinute, timeOf, type Lang, type DateTimeKind } from "./value";
 
 type InputProps = Omit<
@@ -38,6 +38,9 @@ export type DateTimeFieldProps = InputProps & {
   ref?: Ref<HTMLInputElement>;
 };
 
+/** How the panel is used. By touch it opens on the calendar, and typing is one tap away. */
+export type PointerMode = "mouse" | "calendar" | "keyboard";
+
 /** What one end of a `DateRangeField` shares with the frame around it. */
 export type RangeEnd = {
   side: "from" | "to";
@@ -48,10 +51,25 @@ export type RangeEnd = {
   errorId: string;
   keepMonth: RefObject<string | null>;
   presets?: DateRangePreset[];
+  /** A new number drops the text being edited. */
+  reset: number;
+  /** Lets the frame's button bring the calendar back. */
+  showCalendar: RefObject<(() => void) | null>;
+  /** The range differs from the saved one. */
+  editing: boolean;
+  /** Set when this end is the one still to be chosen. */
+  missing: string;
+  showMissing: boolean;
+  mode: PointerMode;
+  setMode: (mode: PointerMode) => void;
   open: boolean;
   setOpen: (open: boolean) => void;
   onError: (message: string) => void;
+  onRefused: (refused: boolean) => void;
   onEnter: () => void;
+  onEscape: () => void;
+  onEnterField: () => void;
+  onLeaveField: (target: EventTarget | null) => void;
   onPick: (day: string, month: string) => void;
   onRange: (range: DateRange) => void;
 };
@@ -85,8 +103,8 @@ const MESSAGES: Record<Lang, Record<Problem, string>> = {
 };
 
 const TEXT = {
-  en: { toggle: "Open or close the picker", pickTime: "now a time", pickFrom: "Pick or type the first day", pickTo: "now the last day" },
-  vi: { toggle: "Mở hoặc đóng bảng chọn", pickTime: "chọn giờ", pickFrom: "Chọn hoặc gõ ngày đầu", pickTo: "chọn ngày cuối" },
+  en: { toggle: "Open or close the picker", dayFirst: "Type the day first:", pickTime: "now a time", pickFrom: "Pick or type the first day", pickTo: "now the last day" },
+  vi: { toggle: "Mở hoặc đóng bảng chọn", dayFirst: "Gõ ngày trước:", pickTime: "chọn giờ", pickFrom: "Chọn hoặc gõ ngày đầu", pickTo: "chọn ngày cuối" },
 };
 
 /** Start, end and step of each part of the formatted text. The time part is separate: it walks the list. */
@@ -120,7 +138,16 @@ export function BaseField({
   const setOpen = range ? range.setOpen : setOwnOpen;
   /** Day under the pointer, to show the range it would make. */
   const [hover, setHover] = useState("");
-  const [touch, setTouch] = useState(false);
+  const [ownMode, setOwnMode] = useState<PointerMode>("mouse");
+  const mode = range ? range.mode : ownMode;
+  const setMode = (next: PointerMode) => {
+    if (range) return range.setMode(next);
+    setOwnMode(next);
+    if (input.current) input.current.inputMode = next === "calendar" ? "none" : "text";
+  };
+  const touch = mode !== "mouse";
+  /** Focus leaves and returns at once, which is what makes a phone show or hide its keyboard. */
+  const refocusing = useRef(false);
   const [focused, setFocused] = useState(false);
   /** Text being edited. Null shows `value`. */
   const [draft, setDraft] = useState<string | null>(null);
@@ -130,6 +157,13 @@ export function BaseField({
   if (seen !== value) {
     setSeen(value);
     setDraft(null);
+  }
+  const reset = range?.reset ?? 0;
+  const [seenReset, setSeenReset] = useState(reset);
+  if (seenReset !== reset) {
+    setSeenReset(reset);
+    setDraft(null);
+    setRejected(false);
   }
 
   const now = nowProp ?? localNow();
@@ -155,11 +189,12 @@ export function BaseField({
   const limit = problem === "too-early" ? min : problem === "too-late" ? max : undefined;
   /** Examples use the clock on display. */
   const example = (copy: string) => (hour12 ? copy.replace("9h30", "9:30 am") : copy);
-  const message = problem ? `${example(MESSAGES[lang][problem])}${limit ? ` ${formatDateTime(limit, kind, hour12)}.` : ""}` : "";
+  const swapped = problem === "no-such-date" ? dayFirst(text, kind, { now, current }) : null;
+  const message = swapped ? `${TEXT[lang].dayFirst} ${formatDateTime(swapped, kind, hour12)}.` : problem ? `${example(MESSAGES[lang][problem])}${limit ? ` ${formatDateTime(limit, kind, hour12)}.` : ""}` : "";
   const placeholder = PLACEHOLDER[kind] + (hour12 && kind !== "date" ? " AM/PM" : "");
   /** `15/` is on its way to a date, not a mistake yet. */
   const halfTyped = focused && !rejected && (problem === "unreadable" || problem === "need-time");
-  const invalid = problem !== null && (rejected || !focused || draft === null);
+  const invalid = (problem !== null && (rejected || !focused || draft === null)) || (!!range?.missing && range.showMissing);
 
   // The range as it is, with the typed text and then the hovered day standing in for the end being edited.
   const start = range ? range.value.from : from && kind !== "time" ? dateOf(from) : "";
@@ -191,6 +226,7 @@ export function BaseField({
   /** Refused text stays in the field, marked invalid, so nothing typed is lost. */
   const commit = (source: string) => {
     const next = read(source);
+    range?.onRefused(next.problem !== null);
     if (next.problem) {
       setDraft(source);
       setRejected(true);
@@ -200,11 +236,28 @@ export function BaseField({
     if (next.value !== value) onChange(next.value);
   };
 
+  const missing = range?.missing ?? "";
   // Blocks a native submit while the text and the value disagree.
-  useEffect(() => input.current?.setCustomValidity(message), [message]);
+  useEffect(() => input.current?.setCustomValidity(message || missing), [message, missing]);
+
+  // Moving the start can make a refused end valid. Save it then, or the field shows a date nobody has.
+  useEffect(() => {
+    if (range && rejected && !problem && draft !== null) commit(draft);
+  });
+
+  // Tapping blank page does not always take focus away on a phone. A scroll cancels the pointer, so it keeps the panel.
+  useEffect(() => {
+    if (!open || !touch) return;
+    const leave = (event: PointerEvent) => {
+      const field = input.current?.closest("[data-datetime-field][data-kind=range]") ?? input.current?.closest("[data-datetime-field]");
+      if (event.pointerType === "touch" && !event.composedPath().includes(field as EventTarget)) input.current?.blur();
+    };
+    document.addEventListener("pointerup", leave);
+    return () => document.removeEventListener("pointerup", leave);
+  }, [open, touch]);
 
   const onError = range?.onError;
-  const error = invalid ? message : "";
+  const error = invalid && problem ? message : "";
   useEffect(() => onError?.(error), [onError, error]);
 
   useLayoutEffect(() => {
@@ -252,19 +305,20 @@ export function BaseField({
       event.preventDefault();
       setOpen(true);
       step(event.key === "PageDown" ? 1 : -1, 1);
-    } else if (event.key === "Enter" && draft !== null) {
+    } else if (event.key === "Enter" && (draft !== null || range?.editing)) {
       event.preventDefault();
-      commit(draft);
+      if (draft !== null) commit(draft);
       if (problem) return;
       if (!range) return setOpen(false);
       replaced.current = true;
       range.onEnter();
       replaced.current = false;
-    } else if (event.key === "Escape" && (open || draft !== null)) {
+    } else if (event.key === "Escape" && (open || draft !== null || range?.editing)) {
       // Keeps a surrounding dialog open: the first Escape belongs to the field.
       event.preventDefault();
       event.stopPropagation();
       edit(null);
+      range?.onEscape();
       setOpen(false);
     }
   };
@@ -292,10 +346,19 @@ export function BaseField({
   };
 
   /** By touch the panel is the way in, and the on-screen keyboard would cover it. Set before focus arrives. */
-  const adaptTo = (pointerType: string) => {
-    setTouch(pointerType === "touch");
-    if (input.current) input.current.inputMode = pointerType === "touch" ? "none" : "text";
+  const adaptTo = (pointerType: string) => setMode(pointerType !== "touch" ? "mouse" : mode === "keyboard" ? mode : "calendar");
+  const switchTo = (next: "calendar" | "keyboard") => {
+    setMode(next);
+    refocusing.current = true;
+    input.current?.blur();
+    input.current?.focus();
+    refocusing.current = false;
+    if (next === "keyboard") input.current?.select();
   };
+
+  useEffect(() => {
+    if (range && open) range.showCalendar.current = () => switchTo("calendar");
+  });
 
   const withTime = (date: string, time: string) => `${formatDateTime(date, "date")} ${time && formatTime(time, hour12)}`;
   const shownTime = kind !== "date" && shown ? timeOf(shown) : "";
@@ -327,6 +390,7 @@ export function BaseField({
           }}
           onFocus={(event) => {
             setFocused(true);
+            range?.onEnterField();
             onFocus?.(event);
           }}
           onPointerDown={(event) => {
@@ -343,11 +407,14 @@ export function BaseField({
             onClick?.(event);
           }}
           onBlur={(event) => {
+            if (refocusing.current) return;
             setFocused(false);
             editing.current = false;
             setHover("");
             setOpen(false);
             if (draft !== null && !replaced.current) commit(draft);
+            if (range) range.onLeaveField(event.relatedTarget);
+            else if (mode === "keyboard") setMode("calendar");
             onBlur?.(event);
           }}
           onKeyDown={handleKeyDown}
@@ -363,7 +430,8 @@ export function BaseField({
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => {
               input.current?.focus();
-              setOpen(!open);
+              if (mode === "keyboard" && open) switchTo("calendar");
+            else setOpen(!open);
             }}
           >
             {kind === "time" ? <ClockIcon /> : <CalendarIcon />}
@@ -374,6 +442,8 @@ export function BaseField({
       {open && !disabled ? (
         <DateTimePanel
           anchor={range?.frame ?? input}
+          onType={mode === "calendar" ? () => switchTo("keyboard") : undefined}
+          typing={mode === "keyboard"}
           range={range}
           preview={previewRange}
           onHover={start || range ? setHover : undefined}

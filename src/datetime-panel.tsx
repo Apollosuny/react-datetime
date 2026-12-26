@@ -1,11 +1,15 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { RangeEnd } from "./datetime-field";
 import type { DateRange } from "./date-range-field";
-import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
+import { ChevronLeftIcon, ChevronRightIcon, KeyboardIcon } from "./icons";
 import { addDays, addMonths, dateOf, describeLength, formatTime, minuteOfDay, timeAtMinute, timeOf, weekdayOf, type DateTimeKind, type Lang } from "./value";
 
 type Props = {
   anchor: RefObject<HTMLElement | null>;
+  /** Switches a phone to its keyboard. */
+  onType?: () => void;
+  /** Only the read-back: the keyboard needs the room. */
+  typing: boolean;
   range?: RangeEnd;
   /** Days to shade. */
   preview: DateRange;
@@ -33,8 +37,8 @@ type Props = {
 const GAP = 6;
 
 const TEXT = {
-  en: { today: "Today", now: "Now", clear: "Clear", previous: "Previous", next: "Next", nextDay: "Next day" },
-  vi: { today: "Hôm nay", now: "Bây giờ", clear: "Xóa", previous: "Trước", next: "Sau", nextDay: "Hôm sau" },
+  en: { today: "Today", now: "Now", clear: "Clear", type: "Type", previous: "Previous", next: "Next", nextDay: "Next day" },
+  vi: { today: "Hôm nay", now: "Bây giờ", clear: "Xóa", type: "Gõ", previous: "Trước", next: "Sau", nextDay: "Hôm sau" },
 };
 
 /**
@@ -42,7 +46,7 @@ const TEXT = {
  * are out of the tab order. The native popover sits above dialogs without a portal, which keeps it
  * inside a dialog's focus trap.
  */
-export function DateTimePanel({ anchor, range, preview, onHover, kind, lang, date, time, from, today, min, max, isDateDisabled, minuteStep, hour12, status, onPickDate, onPickTime, onNow, onClear }: Props) {
+export function DateTimePanel({ anchor, onType, typing, range, preview, onHover, kind, lang, date, time, from, today, min, max, isDateDisabled, minuteStep, hour12, status, onPickDate, onPickTime, onNow, onClear }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   /** Going from the start to the end is one visit, not a second opening. */
   const [continued] = useState(() => !!range?.keepMonth.current);
@@ -80,40 +84,47 @@ export function DateTimePanel({ anchor, range, preview, onHover, kind, lang, dat
   const unavailable = (day: string) => outside(day) || !!isDateDisabled?.(day);
   return (
     <div ref={panel} popover="manual" data-datetime-panel="" data-continued={continued ? "" : undefined} onMouseDown={(event) => event.preventDefault()}>
-      <div data-datetime-status="">{status}</div>
-      <div data-datetime-body="">
-        {range?.presets?.length ? (
-          <div data-datetime-presets="">
-            {range.presets.map(({ label, ...preset }) => (
-              <button key={label} type="button" tabIndex={-1} aria-pressed={preset.from === range.value.from && preset.to === range.value.to} onClick={() => range.onRange(preset)}>{label}</button>
-            ))}
+      <div data-datetime-status="">
+        {status}
+        {onType ? <button type="button" tabIndex={-1} data-datetime-type="" onClick={onType}><KeyboardIcon />{TEXT[lang].type}</button> : null}
+      </div>
+      {typing ? null : (
+        <>
+          <div data-datetime-body="">
+            {range?.presets?.length ? (
+              <div data-datetime-presets="">
+                {range.presets.map(({ label, ...preset }) => (
+                  <button key={label} type="button" tabIndex={-1} aria-pressed={preset.from === range.value.from && preset.to === range.value.to} onClick={() => range.onRange(preset)}>{label}</button>
+                ))}
+              </div>
+            ) : null}
+            {kind !== "time" ? <Calendar lang={lang} selected={date} from={fromDate} range={range} preview={preview} max={max} today={today} unavailable={unavailable} onHover={onHover} onPick={onPickDate} /> : null}
+            {kind !== "date" ? (
+              <Times
+                lang={lang}
+                selected={time}
+                from={from && (kind === "time" || dateOf(from) === listDate) ? timeOf(from) : ""}
+                wraps={kind === "time"}
+                step={minuteStep}
+                hour12={hour12}
+                allowed={(next) => {
+                  const whole = kind === "time" ? next : `${listDate}T${next}`;
+                  return (!min || whole >= min) && (!max || whole <= max);
+                }}
+                onPick={onPickTime}
+              />
+            ) : null}
           </div>
-        ) : null}
-        {kind !== "time" ? <Calendar lang={lang} selected={date} from={fromDate} range={range} preview={preview} max={max} today={today} unavailable={unavailable} onHover={onHover} onPick={onPickDate} /> : null}
-        {kind !== "date" ? (
-          <Times
-            lang={lang}
-            selected={time}
-            from={from && (kind === "time" || dateOf(from) === listDate) ? timeOf(from) : ""}
-            wraps={kind === "time"}
-            step={minuteStep}
-            hour12={hour12}
-            allowed={(next) => {
-              const whole = kind === "time" ? next : `${listDate}T${next}`;
-              return (!min || whole >= min) && (!max || whole <= max);
-            }}
-            onPick={onPickTime}
-          />
-        ) : null}
-      </div>
-      <div data-datetime-footer="">
-        {kind === "time" ? (
-          <button type="button" tabIndex={-1} onClick={onNow}>{TEXT[lang].now}</button>
-        ) : (
-          <button type="button" tabIndex={-1} disabled={unavailable(today)} onClick={() => onPickDate(today, today.slice(0, 7))}>{TEXT[lang].today}</button>
-        )}
-        {onClear ? <button type="button" tabIndex={-1} data-datetime-clear="" onClick={onClear}>{TEXT[lang].clear}</button> : null}
-      </div>
+          <div data-datetime-footer="">
+            {kind === "time" ? (
+              <button type="button" tabIndex={-1} onClick={onNow}>{TEXT[lang].now}</button>
+            ) : (
+              <button type="button" tabIndex={-1} disabled={unavailable(today)} onClick={() => onPickDate(today, today.slice(0, 7))}>{TEXT[lang].today}</button>
+            )}
+            {onClear ? <button type="button" tabIndex={-1} data-datetime-clear="" onClick={onClear}>{TEXT[lang].clear}</button> : null}
+          </div>
+        </>
+      )}
     </div>
   );
 }
