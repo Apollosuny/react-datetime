@@ -9,7 +9,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
-First release, to be published as 0.1.0.
+## [0.1.0] - 2026-12-26
+
+First release.
 
 ### Added
 - `DateTimeField` for a date, a time or both, typed or picked. `from` makes it the end of a range and shows the length.

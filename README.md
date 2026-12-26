@@ -21,7 +21,7 @@ Date, time, datetime and date range fields for React 19 that you can type into. 
 - **Plain local strings** — `2026-03-15T09:30`. No `Date` objects, no timezones
 - **Ranges** — a date range in one field, and end times that show how long it takes
 - **Keyboard first** — focus stays in the input; the calendar and the time list are pointer help
-- **Works in dialogs and on phones** — the native popover sits above a dialog without a portal, and by touch the calendar opens first, and **Type** brings up the keyboard
+- **Works in dialogs and on phones** — the native popover sits above a dialog without a portal, and by touch the calendar opens first, with **Type** to bring up the keyboard
 - **shadcn look** — one stylesheet that reads your theme's tokens. Tailwind is not required
 - **Zero dependencies** — only a `react` peer
 - **RSC-ready** — ships a `"use client"` directive
@@ -203,7 +203,7 @@ Choose another one if you need month-first dates, other languages, timezones, Re
 - **No seconds, and no timezones.** Pasted text with an offset is refused. Pass `now` when "today" is not the browser's day.
 - **No single field for a time range.** Use two fields with `from`.
 - **The limits guide people, they don't secure anything.** Validate again on the server.
-- **Not yet tried** with screen readers or on physical phones. It is checked in Chromium, Firefox and WebKit, and in the iPhone and Android simulators. Reports are welcome.
+- **Not yet tried with screen readers.** It is checked in Chromium, Firefox and WebKit, on an iPhone and in the Android emulator. Reports are welcome.
 
 ---
 
