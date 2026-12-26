@@ -1,0 +1,163 @@
+/*
+ * Follows shadcn's Input, Popover, Calendar and ghost Button, and reads the app's own tokens.
+ * The fallbacks are shadcn's neutral light theme, for apps without them.
+ */
+[data-datetime-field] {
+  --dt-popover: var(--popover, oklch(1 0 0));
+  --dt-popover-fg: var(--popover-foreground, oklch(0.145 0 0));
+  --dt-primary: var(--primary, oklch(0.205 0 0));
+  --dt-primary-fg: var(--primary-foreground, oklch(0.985 0 0));
+  --dt-accent: var(--accent, oklch(0.97 0 0));
+  --dt-accent-fg: var(--accent-foreground, oklch(0.205 0 0));
+  --dt-muted-fg: var(--muted-foreground, oklch(0.556 0 0));
+  --dt-destructive: var(--destructive, oklch(0.577 0.245 27.325));
+  --dt-border: var(--border, oklch(0.922 0 0));
+  --dt-input: var(--input, oklch(0.922 0 0));
+  --dt-ring: var(--ring, oklch(0.708 0 0));
+  --dt-radius: calc(var(--radius, 0.625rem) - 2px);
+  display: block;
+  min-width: 0;
+}
+
+[data-datetime-control] { position: relative; display: block; }
+[data-datetime-control] > input { width: 100%; padding-inline-end: 36px; font-variant-numeric: tabular-nums; }
+[data-datetime-toggle] {
+  position: absolute; inset-block: 1px; inset-inline-end: 1px; width: 34px; margin: 0; padding: 0;
+  display: grid; place-items: center; border: 0; background: transparent; color: var(--dt-muted-fg); cursor: pointer;
+}
+[data-datetime-toggle]:hover { color: inherit; }
+[data-datetime-toggle]:disabled { opacity: 0.5; pointer-events: none; }
+
+/* Only when the app passes no class of its own. */
+[data-datetime-input] {
+  box-sizing: border-box; height: 36px; padding: 4px 12px;
+  border: 1px solid var(--dt-input); border-radius: var(--dt-radius); outline: none;
+  background: transparent; color: inherit; font: inherit; font-size: 14px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); transition: border-color 0.15s, box-shadow 0.15s;
+}
+.dark [data-datetime-input] { background: color-mix(in oklab, var(--dt-input) 30%, transparent); }
+[data-datetime-input]::placeholder { color: var(--dt-muted-fg); opacity: 1; }
+[data-datetime-input]:focus-visible { border-color: var(--dt-ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--dt-ring) 50%, transparent); }
+[data-datetime-input][aria-invalid="true"] { border-color: var(--dt-destructive); }
+[data-datetime-input][aria-invalid="true"]:focus-visible { box-shadow: 0 0 0 3px color-mix(in oklab, var(--dt-destructive) 20%, transparent); }
+[data-datetime-control] > input:disabled { opacity: 0.5; cursor: not-allowed; }
+/* iOS zooms the page into inputs under 16px. */
+@media (pointer: coarse) { [data-datetime-input] { font-size: 16px; } }
+
+[data-datetime-error] { display: block; margin-top: 8px; font-size: 14px; line-height: 20px; color: var(--dt-destructive); }
+
+[data-datetime-panel] {
+  position: fixed; inset: auto; margin: 0; padding: 0; box-sizing: border-box; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto;
+  border: 1px solid var(--dt-border); border-radius: var(--dt-radius);
+  background: var(--dt-popover); color: var(--dt-popover-fg);
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  font-size: 14px; font-weight: 400; line-height: 20px; font-variant-numeric: tabular-nums;
+  animation: datetime-in 0.12s ease-out;
+}
+@keyframes datetime-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { [data-datetime-panel] { animation: none; } }
+
+[data-datetime-panel] button {
+  display: grid; place-items: center; box-sizing: border-box; height: 32px; margin: 0; padding: 0;
+  border: 0; border-radius: var(--dt-radius); background: transparent;
+  color: inherit; font: inherit; cursor: pointer; user-select: none;
+  transition: background-color 0.1s, color 0.1s;
+}
+[data-datetime-panel] button[data-outside] { color: var(--dt-muted-fg); }
+[data-datetime-panel] button[data-today] { background: var(--dt-accent); color: var(--dt-accent-fg); }
+[data-datetime-panel] button:hover { background: var(--dt-accent); color: var(--dt-accent-fg); }
+[data-datetime-grid] > button[data-range="middle"] { border-radius: 0; background: var(--dt-accent); color: var(--dt-accent-fg); }
+[data-datetime-grid] > button:is([data-range="start"], [data-range="end"]) { background: var(--dt-primary); color: var(--dt-primary-fg); }
+[data-datetime-grid] > button[data-range="start"] { border-start-end-radius: 0; border-end-end-radius: 0; }
+[data-datetime-grid] > button[data-range="end"] { border-start-start-radius: 0; border-end-start-radius: 0; }
+[data-datetime-panel] button[aria-pressed="true"] { background: var(--dt-primary); color: var(--dt-primary-fg); }
+[data-datetime-panel] button:disabled { background: transparent; color: var(--dt-muted-fg); opacity: 0.5; pointer-events: none; }
+
+[data-datetime-status] { padding: 10px 16px; border-bottom: 1px solid var(--dt-border); font-weight: 500; }
+[data-datetime-status] [data-state="hint"] { color: var(--dt-muted-fg); font-weight: 400; }
+[data-datetime-status] [data-state="problem"] { color: var(--dt-destructive); font-weight: 400; }
+
+[data-datetime-body] { display: flex; }
+[data-datetime-month] { padding: 12px; }
+[data-datetime-nav] { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-weight: 500; }
+[data-datetime-nav] > button { width: 32px; }
+[data-datetime-nav] > [data-datetime-title] { display: block; width: auto; padding: 0 6px; font-weight: 500; white-space: nowrap; }
+[data-datetime-title]::first-letter { text-transform: uppercase; }
+[data-datetime-nav] > [data-datetime-title]:disabled { color: inherit; opacity: 1; }
+/* As big as the days it replaces. */
+[data-datetime-jump] { box-sizing: border-box; display: grid; grid-template-columns: repeat(3, 1fr); width: 224px; height: 240px; }
+[data-datetime-jump] > button { align-self: center; height: 40px; }
+[data-datetime-grid] { display: grid; grid-template-columns: repeat(7, 32px); row-gap: 4px; }
+[data-datetime-panel] button:focus { outline: none; }
+[data-datetime-weekday] { display: grid; place-items: center; height: 24px; color: var(--dt-muted-fg); font-size: 12.8px; font-weight: 400; }
+
+/* Size containment: the month sets the height and the list scrolls. */
+[data-datetime-times] {
+  position: relative; box-sizing: border-box; contain: size; width: 84px; overflow-y: auto; overscroll-behavior: contain; padding: 8px;
+  display: flex; flex-direction: column; gap: 2px; scrollbar-width: none;
+}
+[data-datetime-times]::-webkit-scrollbar { display: none; }
+[data-datetime-times][data-hour12] { width: 100px; }
+[data-datetime-times][data-lengths] { width: 180px; }
+[data-datetime-month] + [data-datetime-times] { border-inline-start: 1px solid var(--dt-border); }
+[data-datetime-times]:only-child { flex: 1; height: 248px; }
+[data-datetime-times] > button { flex: none; width: 100%; }
+[data-datetime-times][data-lengths] > button, [data-datetime-times]:only-child > button { display: flex; align-items: center; justify-content: space-between; padding: 0 10px; }
+[data-datetime-times] > button > small { font-size: 12.8px; opacity: 0.65; }
+[data-datetime-times] > span { flex: none; margin-top: 4px; padding: 6px 10px 4px; border-top: 1px solid var(--dt-border); color: var(--dt-muted-fg); font-size: 12.8px; }
+@media (pointer: coarse) { [data-datetime-times] > button { height: 40px; } }
+
+/* A plain list. The list already shows a readable time, so the read-back is left to screen readers. */
+[data-kind="time"] > [data-datetime-panel] { width: 220px; }
+[data-kind="time"] [data-datetime-status]:has([data-state="value"]) { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-width: 479px) {
+  [data-datetime-month] + [data-datetime-times][data-lengths] { width: 100px; }
+  [data-datetime-month] + [data-datetime-times] small { display: none; }
+}
+@media (max-width: 380px) {
+  [data-datetime-grid] { grid-template-columns: repeat(7, 28px); }
+  [data-datetime-jump] { width: 196px; }
+  [data-datetime-month] + [data-datetime-times] { padding-inline: 4px; width: 80px; }
+}
+
+/* Range: one frame around two bare inputs, two months, presets at the side. */
+[data-datetime-range] { position: relative; box-sizing: border-box; display: flex; align-items: center; min-width: 0; padding-inline-end: 34px; }
+[data-datetime-range] > [data-datetime-field] { flex: 1 1 0; min-width: calc(12px + 6em); }
+/* One line high: with no room beside the dates the text wraps below and out of sight, never cut in half. */
+[data-datetime-length] { flex: 0 1 auto; min-width: 0; height: 20px; overflow: hidden; line-height: 20px; color: var(--dt-muted-fg); cursor: text; }
+[data-datetime-length]::before { content: ""; display: inline-block; width: 6px; }
+[data-datetime-length] > span { display: inline-block; white-space: nowrap; }
+[data-datetime-range] [data-datetime-control] > input {
+  box-sizing: border-box; height: 32px; padding: 0 0 0 12px; border: 0; outline: none; background: transparent; color: inherit; font: inherit; font-variant-numeric: tabular-nums;
+}
+[data-datetime-range] [data-datetime-control] > input::placeholder { color: var(--dt-muted-fg); opacity: 1; }
+[data-datetime-range] > span[aria-hidden] { color: var(--dt-muted-fg); }
+[data-datetime-frame] {
+  height: 36px; border: 1px solid var(--dt-input); border-radius: var(--dt-radius); font-size: 14px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); transition: border-color 0.15s, box-shadow 0.15s;
+}
+.dark [data-datetime-frame] { background: color-mix(in oklab, var(--dt-input) 30%, transparent); }
+[data-datetime-frame]:focus-within { border-color: var(--dt-ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--dt-ring) 50%, transparent); }
+[data-datetime-frame][data-invalid] { border-color: var(--dt-destructive); }
+[data-datetime-frame][data-disabled] { opacity: 0.5; }
+[data-datetime-frame][data-disabled] input { opacity: 1; }
+@media (pointer: coarse) { [data-datetime-frame] { font-size: 16px; } }
+[data-continued] { animation: none; }
+[data-datetime-nav] > span:empty { width: 32px; }
+[data-datetime-nav] > span[data-datetime-title] { line-height: 32px; }
+[data-datetime-presets] { display: flex; flex-direction: column; gap: 2px; padding: 12px 8px; border-inline-end: 1px solid var(--dt-border); }
+[data-datetime-presets] > button { padding: 0 12px; justify-items: start; white-space: nowrap; }
+@media (min-width: 640px) {
+  [data-first] [data-datetime-nav] > button:last-child { visibility: hidden; }
+  :is([data-first], [data-second]) [data-datetime-grid] > button[data-outside] { visibility: hidden; }
+}
+@media (max-width: 639px) {
+  [data-second] { display: none; }
+  [data-datetime-body]:has(> [data-datetime-presets]) { flex-direction: column; align-items: center; }
+  [data-datetime-presets] { flex-flow: row wrap; box-sizing: border-box; width: 0; min-width: 100%; padding: 8px; border-inline-end: 0; border-bottom: 1px solid var(--dt-border); }
+}
+
+[data-datetime-footer] { display: flex; justify-content: space-between; padding: 8px 12px; border-top: 1px solid var(--dt-border); }
+[data-datetime-footer] > button { padding: 0 10px; font-weight: 500; }
+[data-datetime-footer] > [data-datetime-clear] { margin-inline-start: auto; color: var(--dt-muted-fg); }

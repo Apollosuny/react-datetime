@@ -1,0 +1,30 @@
+{
+  "name": "@apollosuny/react-datetime",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A date, time and datetime field you can type into. Strings in, strings out.",
+  "type": "module",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./style.css": "./dist/style.css"
+  },
+  "files": ["dist"],
+  "sideEffects": ["*.css"],
+  "scripts": {
+    "dev": "vite demo",
+    "build": "tsup && cp src/style.css dist/style.css",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run src/parse.test.ts"
+  },
+  "peerDependencies": { "react": "^19.0.0" },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12"
+  }
+}
