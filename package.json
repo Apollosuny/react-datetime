@@ -1,7 +1,7 @@
 {
   "name": "@apollosuny/react-datetime",
   "version": "0.1.0",
-  "description": "Date, time, datetime and date range fields for React 19 that you can type into. Plain local strings in and out, shadcn look, zero dependencies.",
+  "description": "Date, time, datetime and date range fields for React that you can type into. Plain local strings in and out, shadcn look, zero dependencies.",
   "keywords": [
     "react",
     "react-component",
@@ -24,6 +24,7 @@
     "keyboard",
     "nextjs",
     "app-router",
+    "react-18",
     "react-19",
     "typescript",
     "zero-dependency"
@@ -74,7 +75,7 @@
     "prepublishOnly": "pnpm build"
   },
   "peerDependencies": {
-    "react": "^19.0.0"
+    "react": "^18.0.0 || ^19.0.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

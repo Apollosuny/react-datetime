@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type Ref, type RefObject } from "react";
+import { forwardRef, useEffect, useId, useLayoutEffect, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type Ref, type RefObject } from "react";
 import type { DateRange, DateRangePreset } from "./date-range-field";
 import { DateTimePanel } from "./datetime-panel";
 import { CalendarIcon, ClockIcon } from "./icons";
@@ -74,11 +74,14 @@ export type RangeEnd = {
   onRange: (range: DateRange) => void;
 };
 
+/** React 18 warns about a layout effect in server rendering, where none runs anyway. */
+const useBrowserLayoutEffect = typeof document === "undefined" ? useEffect : useLayoutEffect;
+
 const PLACEHOLDER: Record<DateTimeKind, string> = { date: "dd/mm/yyyy", time: "hh:mm", datetime: "dd/mm/yyyy hh:mm" };
 
 const HINT: Record<Lang, Record<DateTimeKind, string>> = {
-  en: { date: "Type 15/3, or pick a date", time: "Type 9h30, or pick a time", datetime: "Type 15/3 9h30, or pick" },
-  vi: { date: "Gõ 15/3 hoặc chọn ngày", time: "Gõ 9h30 hoặc chọn giờ", datetime: "Gõ 15/3 9h30 hoặc chọn" },
+  en: { date: "Type next friday, or pick", time: "Type 9h30, or pick a time", datetime: "Type tomorrow 3pm, or pick" },
+  vi: { date: "Gõ mai, 15/3 hoặc chọn", time: "Gõ 9h30 hoặc chọn giờ", datetime: "Gõ mai 8h tối hoặc chọn" },
 };
 
 const TOUCH_HINT: Record<Lang, Record<DateTimeKind, string>> = {
@@ -116,15 +119,16 @@ const SEGMENTS: [number, number, (value: string, by: number) => string][] = [
 const TIME_PART: [number, number] = [11, 16];
 const AM_PM_PART: [number, number] = [17, 19];
 
-export function DateTimeField(props: DateTimeFieldProps) {
-  return <BaseField {...props} />;
-}
+// React 18 does not pass `ref` as a prop.
+export const DateTimeField = forwardRef<HTMLInputElement, Omit<DateTimeFieldProps, "ref">>(function DateTimeField(props, ref) {
+  return <BaseField {...props} ref={ref} />;
+});
 
 /** `range` is set when the field is one end of a `DateRangeField`. */
-export function BaseField({
-  kind, value, onChange, min, max, now: nowProp, isDateDisabled, from, minuteStep = 30, hour12 = false, lang = "en", name, ref,
+export const BaseField = forwardRef<HTMLInputElement, Omit<DateTimeFieldProps, "ref"> & { range?: RangeEnd }>(function BaseField({
+  kind, value, onChange, min, max, now: nowProp, isDateDisabled, from, minuteStep = 30, hour12 = false, lang = "en", name,
   className, disabled, readOnly, onFocus, onBlur, onKeyDown, onClick, onPointerDown, "aria-describedby": describedBy, "aria-invalid": ariaInvalid, range, ...rest
-}: DateTimeFieldProps & { range?: RangeEnd }) {
+}, ref) {
   const input = useRef<HTMLInputElement | null>(null);
   const selection = useRef<[number, number] | null>(null);
   /** Whether the pointer landed on a field that was already being edited. */
@@ -260,7 +264,7 @@ export function BaseField({
   const error = invalid && problem ? message : "";
   useEffect(() => onError?.(error), [onError, error]);
 
-  useLayoutEffect(() => {
+  useBrowserLayoutEffect(() => {
     if (!selection.current) return;
     input.current?.setSelectionRange(...selection.current);
     selection.current = null;
@@ -487,4 +491,4 @@ export function BaseField({
       {invalid && !open && !range ? <span id={messageId} role="alert" data-datetime-error="">{message}</span> : null}
     </span>
   );
-}
+});
