@@ -15,7 +15,7 @@ Date, time, datetime and date range fields for React 19 that you can type into. 
 
 ## Features
 
-- **Reads what people type** — `15/3 9h30`, `150320260930`, `tomorrow 3pm`, `mai 8h tối`, `t6 tuần sau 3pm`, `Mar 15, 2026`, pasted ISO. Always day before month
+- **Reads what people type** — `15/3 9h30`, `150320260930`, `tomorrow at 3pm`, `next friday 9am`, `in 2 hours`, `sáng mai 9h`, `t6 tuần sau 3pm`, `3 ngày nữa`, `Mar 15, 2026`, pasted ISO. Always day before month
 - **Shows what it understood** — the full date with its weekday, before anything is saved
 - **Never guesses past a mistake** — `31/2` stays in the field, marked invalid, and your value does not change
 - **Plain local strings** — `2026-03-15T09:30`. No `Date` objects, no timezones
@@ -144,6 +144,19 @@ Both clocks can always be typed. A time without am or pm is read on the 24-hour 
 | `nameFrom`, `nameTo` | `string` | — | Submit each end with a plain form |
 
 Also accepts `required`, `disabled`, `className` (replaces the default frame style), `aria-label` and `aria-labelledby`.
+
+### Relative words
+
+| Typed | Means |
+|---|---|
+| `friday`, `this friday`, `thứ 6` | The first Friday from today on, today included |
+| `thứ 6 tới` | The first Friday after today |
+| `next friday`, `friday next week`, `thứ 6 tuần sau` | Friday of next week. Weeks start on Monday |
+| `next week`, `next month`, `tuần sau`, `tháng sau` | The same day, a week or a month from today |
+| `in 3 days`, `3 days ago`, `3 ngày nữa`, `2 tuần trước` | Counted from today. A datetime still needs a time |
+| `in 2 hours`, `30 phút nữa` | Counted from this minute, date and time together |
+
+What could mean two things is refused: `tomorrow at 3`, `in 3m`, `tonight 3am`, or `thu 6 toi` without its marks.
 
 ### Functions
 

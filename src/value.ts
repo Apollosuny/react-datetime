@@ -42,6 +42,10 @@ export function addMonths(date: string, months: number): string {
   return first.toISOString().slice(0, 10);
 }
 
+/** Takes and gives a `YYYY-MM-DDTHH:mm`. */
+export const addMinutes = (value: string, minutes: number) =>
+  new Date(Date.parse(`${value}Z`) + minutes * 60_000).toISOString().slice(0, 16);
+
 /** Monday is 0. */
 export const weekdayOf = (date: string) => (utc(date).getUTCDay() + 6) % 7;
 

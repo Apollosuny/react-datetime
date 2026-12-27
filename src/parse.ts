@@ -1,4 +1,4 @@
-import { addDays, addMonths, dateOf, makeDate, makeTime, timeOf, weekdayOf, type DateTimeKind } from "./value";
+import { addDays, addMinutes, addMonths, dateOf, makeDate, makeTime, timeOf, weekdayOf, type DateTimeKind } from "./value";
 
 export type DateTimeProblem = "empty" | "unreadable" | "no-such-date" | "no-such-time" | "need-time" | "has-zone";
 export type Parsed = { ok: true; value: string } | { ok: false; problem: DateTimeProblem };
@@ -10,14 +10,30 @@ const MONTHS = "january february march april may june july august september octo
 const WEEKDAYS = "monday tuesday wednesday thursday friday saturday sunday".split(" ");
 const RELATIVE: Record<string, number> = {
   "hom nay": 0, nay: 0, today: 0,
-  mai: 1, "ngay mai": 1, tomorrow: 1, tmr: 1,
-  kia: 2, "ngay kia": 2, mot: 2, "ngay mot": 2,
+  mai: 1, "ngay mai": 1, tomorrow: 1, tmr: 1, tmrw: 1,
+  kia: 2, "ngay kia": 2, mot: 2, "ngay mot": 2, "day after tomorrow": 2, "the day after tomorrow": 2,
   "hom qua": -1, qua: -1, yesterday: -1,
 };
 
-/** Lower case, no Vietnamese marks, single spaces, so `Hôm  nay` and `hom nay` read the same. */
+const VI_WEEKDAYS = "hai ba tu nam sau bay".split(" ");
+
+type Unit = "minute" | "hour" | "day" | "week" | "month" | "year";
+/** No `m`: it would be minutes to some people, and `+3m` is already months. */
+const UNITS: Record<string, Unit> = {
+  minute: "minute", minutes: "minute", min: "minute", mins: "minute", phut: "minute",
+  hour: "hour", hours: "hour", hr: "hour", hrs: "hour", h: "hour", tieng: "hour", gio: "hour",
+  day: "day", days: "day", d: "day", ngay: "day", hom: "day",
+  week: "week", weeks: "week", w: "week", tuan: "week",
+  month: "month", months: "month", thang: "month",
+  year: "year", years: "year", nam: "year",
+};
+
+/**
+ * Lower case, no Vietnamese marks, single spaces, so `Hôm  nay` and `hom nay` read the same.
+ * `tới` (coming) becomes `coming` first, because without its marks it is also `tối` (evening).
+ */
 const fold = (text: string) =>
-  text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/đ/g, "d").replace(/[,·\s]+/g, " ").trim();
+  text.normalize("NFC").toLowerCase().replace(/(?<!\p{L})tới(?!\p{L})/gu, "coming").normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/[,·\s]+/g, " ").trim();
 
 /** Index of a full or shortened English name (three letters or more), or -1. */
 const nameIndex = (names: string[], word: string) =>
@@ -44,11 +60,12 @@ function toTime(hour: string, minute: string | undefined, part?: string): Part {
 }
 
 const PART = "(?:\\s*(am|pm|sang|trua|chieu|toi))?";
+const AT = "(?:^|\\s)(?:(?:at|@|vao luc|luc|vao)\\s*)?";
 const TIMES = [
-  new RegExp(`(?:^|\\s)(\\d{1,2}):(\\d{2})(?::\\d{2}(?:\\.\\d+)?)?${PART}(?=\\s|$)`),
-  new RegExp(`(?:^|\\s)(\\d{1,2})(?:h|g)(\\d{2}|\\s*ruoi)?${PART}(?=\\s|$)`),
-  new RegExp(`(?:^|\\s)(\\d{1,2})\\s*gio(?:\\s*(\\d{2}|ruoi))?${PART}(?=\\s|$)`),
-  /(?:^|\s)(\d{1,2})()\s*(am|pm)(?=\s|$)/,
+  new RegExp(`${AT}(\\d{1,2}):(\\d{2})(?::\\d{2}(?:\\.\\d+)?)?${PART}(?=\\s|$)`),
+  new RegExp(`${AT}(\\d{1,2})(?:h|g)(\\d{2}|\\s*ruoi)?${PART}(?=\\s|$)`),
+  new RegExp(`${AT}(\\d{1,2})\\s*gio(?:\\s*(\\d{2}|ruoi))?${PART}(?=\\s|$)`),
+  new RegExp(`${AT}(\\d{1,2})()\\s*(am|pm)(?=\\s|$)`),
 ];
 
 /** Digits alone are a time only after a complete date, or `15/3 2026` would become 20:26. */
@@ -56,15 +73,70 @@ const TIME_AFTER_DATE = new RegExp(
   `^(\\d{8}|\\d{1,2}[/. -]\\d{1,2}[/. -](?:\\d{4}|\\d{2})|\\d{4}[/. -]\\d{1,2}[/. -]\\d{1,2}|${Object.keys(RELATIVE).join("|")}) ?(\\d{1,2})(\\d{2})$`,
 );
 
-function takeTime(text: string): { time: Part | null; rest: string } {
+const NOON = new RegExp(`${AT}noon(?=\\s|$)`);
+
+function takeClock(text: string): { time: Part | null; rest: string; exact?: boolean } {
   for (const pattern of TIMES) {
     const match = pattern.exec(text);
     if (!match) continue;
     const rest = `${text.slice(0, match.index)} ${text.slice(match.index + match[0].length)}`.trim();
-    return { time: toTime(match[1]!, match[2]?.trim() || undefined, match[3]), rest };
+    return { time: toTime(match[1]!, match[2]?.trim() || undefined, match[3]), rest, exact: match[3] !== undefined };
   }
+  if (NOON.test(text)) return { time: { value: "12:00" }, rest: text.replace(NOON, " ").trim(), exact: true };
   const tail = TIME_AFTER_DATE.exec(text);
   return tail ? { time: toTime(tail[2]!, tail[3]), rest: tail[1]! } : { time: null, rest: text };
+}
+
+const DAY_PARTS: Record<string, string> = {
+  sang: "sang", trua: "trua", chieu: "chieu", toi: "toi",
+  morning: "sang", afternoon: "chieu", evening: "toi", night: "toi",
+};
+
+/** A part of the day beside the date: `sáng mai 9h`, `tomorrow evening 8:00`, `tonight 8pm`. */
+function takeTime(text: string): { time: Part | null; rest: string } {
+  const { time, rest, exact } = takeClock(text);
+  if (!time || "problem" in time) return { time, rest };
+  // `thu 6 toi` is left alone: without marks it is Friday evening or the coming Friday.
+  const beside =
+    /^(?<part>sang|trua|chieu|toi)(?: (?<date>.+))?$/.exec(rest) ??
+    /^(?:(?<date>.+) )?(?<part>morning|afternoon|evening|night)$/.exec(rest.replace(/^tonight$/, "today night"));
+  if (!beside) return { time, rest };
+  const { part, date = "" } = beside.groups!;
+  const typed = Number(time.value.slice(0, 2));
+  const hour = hourInPart(typed, DAY_PARTS[part!]);
+  // `tonight 3am` contradicts itself.
+  if (hour === null || (exact && hour !== typed)) return { time: { problem: "no-such-time" }, rest };
+  return { time: { value: makeTime(hour, Number(time.value.slice(3))) }, rest: date === "this" ? "today" : date };
+}
+
+/** `in 3 days`, `2 hours ago`, `3 ngày nữa`. `15 tháng trước` is refused: it is also the 15th of last month. */
+function parseShift(text: string): { count: number; unit: Unit } | null {
+  const match = /^(in )?(\d{1,3}|an?) ?([a-z]+)( ruoi)?(?: (from now|ago|nua|truoc))?$/.exec(text);
+  if (!match || !Object.hasOwn(UNITS, match[3]!) || !match[1] === !match[5]) return null;
+  const unit = UNITS[match[3]!]!;
+  if ((match[4] && unit !== "hour") || (match[5] === "truoc" && (unit === "month" || unit === "year"))) return null;
+  const count = (/^a/.test(match[2]!) ? 1 : Number(match[2])) + (match[4] ? 0.5 : 0);
+  return { count: match[5] === "ago" || match[5] === "truoc" ? -count : count, unit };
+}
+
+/** Hours and minutes count from this minute, so they give a whole datetime. */
+function parseMoment(text: string, now: string): string | null {
+  const shift = parseShift(text);
+  if (shift?.unit !== "hour" && shift?.unit !== "minute") return null;
+  return addMinutes(now, shift.count * (shift.unit === "hour" ? 60 : 1));
+}
+
+function shiftDate(today: string, count: number, unit: Unit): Part {
+  switch (unit) {
+    case "day": return { value: addDays(today, count) };
+    case "week": return { value: addDays(today, count * 7) };
+    case "month": return { value: addMonths(today, count) };
+    case "year": {
+      const year = Number(today.slice(0, 4)) + count;
+      return year < 1900 || year > 2199 ? { problem: "no-such-date" } : { value: addMonths(today, count * 12) };
+    }
+    default: return UNREADABLE;
+  }
 }
 
 function parseTime(text: string): Part {
@@ -81,19 +153,29 @@ function toDate(year: string | undefined, month: number, day: string, today: str
   return value ? { value } : { problem: "no-such-date" };
 }
 
+/** `next friday` is the one in next week, as in `thứ 6 tuần sau`. `thứ 6 tới` is the first one after today. */
 function parseWeekday(text: string, today: string): Part | null {
-  const match = /^(?:(cn|chu nhat)|(?:t|thu) ?([2-7])|([a-z]{3,}))( tuan sau| tuan nay)?$/.exec(text);
-  if (!match) return null;
-  const index = match[1] ? 6 : match[2] ? Number(match[2]) - 2 : nameIndex(WEEKDAYS, match[3]!);
+  const match =
+    /^(?:(next|this) )?(?:(cn|chu nhat)|(?:t|thu) ?([2-7])|thu (hai|ba|tu|nam|sau|bay)|([a-z]{3,}))(?: (tuan sau|tuan coming|tuan toi|next week|tuan nay|this week|coming|nay))?$/.exec(text);
+  if (!match || (match[1] && match[6])) return null;
+  const [, before, sunday, digit, vietnamese, english, after] = match;
+  const index = sunday ? 6 : digit ? Number(digit) - 2 : vietnamese ? VI_WEEKDAYS.indexOf(vietnamese) : nameIndex(WEEKDAYS, english!);
   if (index < 0) return null;
   const monday = addDays(today, -weekdayOf(today));
-  if (match[4]) return { value: addDays(monday, index + (match[4] === " tuan sau" ? 7 : 0)) };
-  return { value: addDays(today, (index - weekdayOf(today) + 7) % 7) };
+  if (after === "tuan nay" || after === "this week") return { value: addDays(monday, index) };
+  if (before === "next" || after?.includes(" ")) return { value: addDays(monday, index + 7) };
+  const ahead = (index - weekdayOf(today) + 7) % 7;
+  return { value: addDays(today, after === "coming" ? ahead || 7 : ahead) };
 }
 
-function parseDate(text: string, today: string): Part {
+function parseDate(input: string, today: string): Part {
   let m: RegExpExecArray | null;
+  let text = input.replace(/^(?:on|vao) /, "");
   if (Object.hasOwn(RELATIVE, text)) return { value: addDays(today, RELATIVE[text]!) };
+  text = text.replace(/^ngay (?=\d)/, "");
+  const shift = parseShift(text);
+  if (shift) return shiftDate(today, shift.count, shift.unit);
+  if ((m = /^(?:next (week|month|year)|(tuan|thang|nam) (?:sau|coming|toi))$/.exec(text))) return shiftDate(today, 1, UNITS[m[1] ?? m[2]!]!);
   if ((m = /^([+-])(\d{1,3})([dwm])?$/.exec(text))) {
     const n = Number(m[1] + m[2]!);
     return { value: m[3] === "m" ? addMonths(today, n) : addDays(today, m[3] === "w" ? n * 7 : n) };
@@ -102,7 +184,7 @@ function parseDate(text: string, today: string): Part {
   if ((m = /^(\d{1,2})[/. -](\d{1,2})(?:[/. -](\d{4}|\d{2}))?$/.exec(text))) return toDate(m[3], Number(m[2]), m[1]!, today);
   if ((m = /^(\d{2})(\d{2})(\d{4}|\d{2})?$/.exec(text))) return toDate(m[3], Number(m[2]), m[1]!, today);
   if ((m = /^(\d{1,2})$/.exec(text))) return toDate(undefined, Number(today.slice(5, 7)), m[1]!, today);
-  if ((m = /^(?:ngay )?(\d{1,2}) ?(?:thang|thg) ?(\d{1,2})(?: (?:nam )?(\d{4}))?$/.exec(text))) return toDate(m[3], Number(m[2]), m[1]!, today);
+  if ((m = /^(\d{1,2}) ?(?:thang|thg) ?(\d{1,2})(?: (?:nam )?(\d{4}))?$/.exec(text))) return toDate(m[3], Number(m[2]), m[1]!, today);
 
   const weekday = parseWeekday(text, today);
   if (weekday) return weekday;
@@ -137,6 +219,8 @@ export function parseDateTime(input: string, kind: DateTimeKind, { now, current 
   if (/^\d{4}-\d{1,2}-\d{1,2} \d.*(?:z|[+-]\d{2}:?\d{2})$/.test(text)) return fail("has-zone");
 
   const today = dateOf(now);
+  const moment = kind === "date" ? null : parseMoment(text, now);
+  if (moment) return { ok: true, value: kind === "time" ? timeOf(moment) : moment };
   if (kind !== "datetime") {
     const part = kind === "time" ? parseTime(text) : parseDate(text, today);
     return "value" in part ? { ok: true, value: part.value } : fail(part.problem);
