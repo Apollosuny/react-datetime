@@ -5,7 +5,7 @@
 [![license](https://img.shields.io/npm/l/@apollosuny/react-datetime)](./LICENSE)
 [![react](https://img.shields.io/badge/react-18%20%7C%2019-blue)](https://react.dev)
 
-[![Typing "tomorrow 3pm" into a field: the panel reads it back as a full date, and Enter saves it. Then a date range is picked with two clicks, and the field shows its length.](./docs/demo.gif)](https://react-datetime.vercel.app/)
+[![Typing "next friday 9am" into a field: the panel reads it back as a full date, and Enter saves it. Then a date range is picked with two clicks, and the field shows its length.](./docs/demo.gif)](https://react-datetime.vercel.app/)
 
 Date, time, datetime and date range fields for React 18 and 19 that you can type into. Strings in, strings out.
 
