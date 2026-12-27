@@ -8,7 +8,7 @@ const NPM = 'https://www.npmjs.com/package/@apollosuny/react-datetime'
 
 /** Fixed, so the server and the browser print the same table. */
 const NOW = '2026-12-26T09:00'
-const TYPED = ['15/3 9h30', 'tomorrow 3pm', 'mai 8h tối', 'fri 9:30', '150320260930', '31/2 9:00', '2026-03-15T09:30Z', '3/15/2026 9:30']
+const TYPED = ['15/3 9h30', 'tomorrow at 3pm', 'next friday 9am', 'in 2 hours', 'sáng mai 9h', '150320260930', '31/2 9:00', '2026-03-15T09:30Z', '3/15/2026 9:30']
 const REFUSED: Partial<Record<DateTimeProblem, string>> = {
   'no-such-date': 'Refused: no such date',
   'has-zone': 'Refused: it has a timezone',
@@ -111,7 +111,7 @@ export function App() {
             </div>
             <div>
               <dt>No dependencies</dt>
-              <dd>React 19 is the only peer. No date library to install.</dd>
+              <dd>React 18 or 19 is the only peer. No date library to install.</dd>
             </div>
             <div>
               <dt>Looks like shadcn</dt>

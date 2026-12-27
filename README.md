@@ -3,11 +3,11 @@
 [![npm version](https://img.shields.io/npm/v/@apollosuny/react-datetime)](https://www.npmjs.com/package/@apollosuny/react-datetime)
 [![bundle size](https://img.shields.io/bundlephobia/minzip/@apollosuny/react-datetime)](https://bundlephobia.com/package/@apollosuny/react-datetime)
 [![license](https://img.shields.io/npm/l/@apollosuny/react-datetime)](./LICENSE)
-[![react](https://img.shields.io/badge/react-19-blue)](https://react.dev)
+[![react](https://img.shields.io/badge/react-18%20%7C%2019-blue)](https://react.dev)
 
 [![Typing "tomorrow 3pm" into a field: the panel reads it back as a full date, and Enter saves it. Then a date range is picked with two clicks, and the field shows its length.](./docs/demo.gif)](https://react-datetime.vercel.app/)
 
-Date, time, datetime and date range fields for React 19 that you can type into. Strings in, strings out.
+Date, time, datetime and date range fields for React 18 and 19 that you can type into. Strings in, strings out.
 
 **[Live demo & playground →](https://react-datetime.vercel.app/)**
 
@@ -39,7 +39,7 @@ pnpm add @apollosuny/react-datetime
 yarn add @apollosuny/react-datetime
 ```
 
-**Peer dependency:** `react@^19`
+**Peer dependency:** `react@^18 || ^19`
 
 Import the stylesheet once:
 
@@ -192,20 +192,22 @@ To go further, target the `data-datetime-*` attributes.
 
 ## Comparison
 
-From the npm registry, December 2026 (latest version of each package):
+Measured in December 2026 on the latest version of each package: JavaScript, minified and gzipped, without React and without CSS.
 
-| Package | Runtime deps | Other peers besides React |
-|---|---|---|
-| **@apollosuny/react-datetime** | 0 | none |
-| `react-datepicker` | 3 | `date-fns-tz` |
-| `react-day-picker` | 2 | none |
-| `react-date-picker` | 7 | none |
-| `react-datetime` | 1 | `moment` |
-| `@mui/x-date-pickers` | 7 | Material UI, Emotion and a date library |
+| Package | Size | Runtime deps | Other peers besides React | Reads `tomorrow 3pm` |
+|---|---|---|---|---|
+| **@apollosuny/react-datetime** | 11.6 KB | 0 | none | yes |
+| `react-date-picker` (date only) | 16.3 KB | 7 | none | no |
+| `react-day-picker` (calendar only, no input) | 20.6 KB | 2 | none | no |
+| `react-datetime` | 29.8 KB with `moment` | 1 | `moment` | no |
+| `react-datepicker` | 46.4 KB | 3 | `date-fns-tz` | no |
+| `@mui/x-date-pickers` (`DateTimePicker`) | 136.1 KB with `dayjs` | 7 | Material UI, Emotion and a date library | no |
+
+shadcn/ui's docs have a [natural language example](https://ui.shadcn.com/docs/components/date-picker) made of `react-day-picker` and `chrono-node`, 34.1 KB for the two. It is code you copy and own, for a date without a time. `chrono-node` reads more English than this package. This one adds times and ranges, reads `15/3 9h30`, `150320260930` and `mai 8h tối`, and refuses what it isn't sure of.
 
 `react-datetime`, without the scope, is a different package by other authors.
 
-Choose another one if you need month-first dates, other languages, timezones, React 18, or a calendar that is always visible. Choose this one for forms where people know the date and want to type it.
+Choose another one if you need month-first dates, other languages, timezones, or a calendar that is always visible. Choose this one for forms where people know the date and want to type it.
 
 ---
 

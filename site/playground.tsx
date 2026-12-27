@@ -6,10 +6,10 @@ import { CodeBlock } from './code-block'
 type Kind = 'datetime' | 'date' | 'time' | 'range'
 
 const KINDS: { id: Kind; label: string; heading: string; examples: Record<Lang, string[]> }[] = [
-  { id: 'datetime', label: 'Date and time', heading: 'Meeting', examples: { en: ['tomorrow 3pm', '15/3 9h30', 'fri 9:30'], vi: ['mai 8h tối', '15/3 9h30', 't6 tuần sau 3pm'] } },
-  { id: 'date', label: 'Date', heading: 'Due date', examples: { en: ['15/3', '+2w', 'Mar 15, 2026'], vi: ['15/3', 'cn', '15 tháng 3'] } },
+  { id: 'datetime', label: 'Date and time', heading: 'Meeting', examples: { en: ['tomorrow 3pm', 'next friday 9am', '15/3 9h30', 'in 2 hours'], vi: ['sáng mai 9h', 't6 tuần sau 3pm', '15/3 9h30', '2 tiếng nữa'] } },
+  { id: 'date', label: 'Date', heading: 'Due date', examples: { en: ['next friday', '15/3', 'in 2 weeks'], vi: ['thứ 6 tới', '15/3', '3 ngày nữa'] } },
   { id: 'time', label: 'Time', heading: 'Reminder', examples: { en: ['930', '9h', '7:15 pm'], vi: ['930', '9 giờ rưỡi', '7h tối'] } },
-  { id: 'range', label: 'Date range', heading: 'Report period', examples: { en: ['1/12', 'yesterday', '+1w'], vi: ['1/12', 'hôm qua', '+1w'] } },
+  { id: 'range', label: 'Date range', heading: 'Report period', examples: { en: ['1/12', 'yesterday', 'next friday'], vi: ['1/12', 'hôm qua', 'thứ 6 tới'] } },
 ]
 
 /** Counted on render, which only shows once the panel is open, so server and browser agree. */
