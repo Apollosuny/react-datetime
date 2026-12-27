@@ -4,3 +4,7 @@ minimumReleaseAge: 10080
 # Only esbuild may run install scripts (it fetches its platform binary).
 allowBuilds:
   esbuild: true
+# GHSA-g7r4-m6w7-qqqr: remove once tsup ships esbuild >= 0.28.1.
+overrides:
+  tsup>esbuild: ^0.28.1
+  bundle-require>esbuild: ^0.28.1
